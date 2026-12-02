@@ -46,8 +46,9 @@ class AdminSecurityHeadersMiddleware:
                 "object-src 'none'; frame-ancestors 'none'"
             )
         elif path == "/admin" or path.startswith("/admin/"):
+            # Unfold's bundled Alpine evaluates expressions; keep this exception admin-only.
             policy = (
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                 "font-src 'self' data:; object-src 'none'; base-uri 'self'; "
                 "form-action 'self'; frame-ancestors 'none'"

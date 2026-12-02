@@ -58,6 +58,9 @@ def test_django_admin_requires_verified_otp_and_sets_security_headers(users):
         confirmed=True,
     )
     client = Client()
+    login = client.get("/admin/login/")
+    assert "'unsafe-eval'" in login["Content-Security-Policy"]
+
     client.force_login(users["superuser"])
 
     unverified = client.get("/admin/")
@@ -80,6 +83,7 @@ def test_django_admin_requires_verified_otp_and_sets_security_headers(users):
     api_response = client.get(ADMIN_ME_URL)
     assert api_response.status_code == 401
     assert "frame-ancestors 'none'" in api_response["Content-Security-Policy"]
+    assert "'unsafe-eval'" not in api_response["Content-Security-Policy"]
     assert api_response["X-Content-Type-Options"] == "nosniff"
 
 
