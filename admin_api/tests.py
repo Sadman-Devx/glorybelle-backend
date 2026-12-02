@@ -196,7 +196,7 @@ def test_admin_url_status_matrix_covers_every_declared_route(users):
         route = str(pattern.pattern)
         route = route.removeprefix("^").removesuffix("$")
         route = re.sub(r"\(\?P<[^>]+>[^)]+\)", "1", route)
-        route = re.sub(r"<int:[^>]+>", "1", route)
+        route = re.sub(r"<(?:int|orderref):[^>]+>", "1", route)  # orderref: order id or order number
         route = re.sub(r"<(?:str|slug):[^>]+>", "sample", route)
         url = f"/api/admin/{route}"
         if pattern.name == "audit":

@@ -11,6 +11,16 @@ from drf_spectacular.views import (
 
 from core.health import health
 
+class ReadOnlySwaggerView(SpectacularSwaggerView):
+    """
+    Swagger UI is an HTML page: it only answers GET/HEAD. drf-spectacular lets OPTIONS through to
+    DRF's metadata renderer, which has no template for this view and raised TemplateDoesNotExist
+    (an HTTP 500 for a plain `OPTIONS /api/docs/`).
+    """
+
+    http_method_names = ["get", "head"]
+
+
 urlpatterns = [
     # Healthcheck (Docker / load balancer)
     path("health/", health, name="health"),
@@ -34,7 +44,7 @@ urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/docs/",
-        SpectacularSwaggerView.as_view(url_name="schema"),
+        ReadOnlySwaggerView.as_view(url_name="schema"),
         name="swagger-ui",
     ),
     path(

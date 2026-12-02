@@ -20,8 +20,21 @@ logger = logging.getLogger(__name__)
 
 # Configure Stripe — set per-call instead of module-load so test/live key
 # switches (e.g. during deploy) are picked up without a process restart.
+_network_config = None
+
+
 def _get_stripe():
+    global _network_config
     stripe.api_key = settings.STRIPE_SECRET_KEY
+
+    timeout = settings.STRIPE_TIMEOUT_SECONDS
+    retries = settings.STRIPE_MAX_NETWORK_RETRIES
+    if _network_config != (timeout, retries):
+        # Bounded waits: POSTs carry an idempotency key (the SDK adds one when missing), so
+        # retrying after a network error can never create a second PaymentIntent.
+        stripe.max_network_retries = retries
+        stripe.default_http_client = stripe.http_client.RequestsClient(timeout=timeout)
+        _network_config = (timeout, retries)
     return stripe
 
 

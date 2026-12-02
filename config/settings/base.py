@@ -342,6 +342,11 @@ CELERY_TIMEZONE = "Europe/Rome"
 STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
 STRIPE_PUBLISHABLE_KEY = config("STRIPE_PUBLISHABLE_KEY", default="")
 STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
+# Network limits for every Stripe API call. The SDK default is an 80 s timeout and NO retries, which
+# is longer than gunicorn's 60 s worker timeout: a slow Stripe would get the worker killed in the
+# middle of a checkout. Worst case with these defaults: 3 attempts x 10 s + back-off ~ 32 s.
+STRIPE_TIMEOUT_SECONDS = config("STRIPE_TIMEOUT_SECONDS", default=10, cast=int)
+STRIPE_MAX_NETWORK_RETRIES = config("STRIPE_MAX_NETWORK_RETRIES", default=2, cast=int)
 
 # =============================================================================
 # Fattura24 (Italian e-invoicing)

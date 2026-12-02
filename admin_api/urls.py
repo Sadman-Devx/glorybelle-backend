@@ -1,5 +1,7 @@
-from django.urls import path
+from django.urls import path, register_converter
 from rest_framework.routers import SimpleRouter
+
+from .converters import OrderRefConverter
 
 from .catalog_views import (
     AdminCategoryListView,
@@ -50,6 +52,8 @@ from .staff_views import (
     AdminStaffRoleAuditListView,
     AdminStaffRoleUpdateView,
 )
+
+register_converter(OrderRefConverter, "orderref")
 
 app_name = "admin_api"
 
@@ -133,29 +137,29 @@ urlpatterns = [
         name="admin-categories",
     ),
     path("orders/", AdminOrderListView.as_view(), name="orders"),
-    path("orders/<int:pk>/", AdminOrderDetailView.as_view(), name="order-detail"),
+    path("orders/<orderref:pk>/", AdminOrderDetailView.as_view(), name="order-detail"),
     path(
-        "orders/<int:pk>/transition/",
+        "orders/<orderref:pk>/transition/",
         AdminOrderTransitionView.as_view(),
         name="order-transition",
     ),
     path(
-        "orders/<int:pk>/cancel/",
+        "orders/<orderref:pk>/cancel/",
         AdminOrderCancelView.as_view(),
         name="order-cancel",
     ),
     path(
-        "orders/<int:pk>/archive/",
+        "orders/<orderref:pk>/archive/",
         AdminOrderArchiveView.as_view(),
         name="order-archive",
     ),
     path(
-        "orders/<int:pk>/notes/",
+        "orders/<orderref:pk>/notes/",
         AdminOrderNoteListCreateView.as_view(),
         name="order-notes",
     ),
     path(
-        "orders/<int:pk>/history/",
+        "orders/<orderref:pk>/history/",
         AdminOrderHistoryView.as_view(),
         name="order-history",
     ),

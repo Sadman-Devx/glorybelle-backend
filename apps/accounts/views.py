@@ -229,11 +229,19 @@ class FirstPurchaseDiscountView(APIView):
         # Import here to avoid circular import
         from apps.orders.services import is_first_purchase
 
+        percent = getattr(
+            settings,
+            "FIRST_PURCHASE_DISCOUNT_PERCENT",
+            Decimal("10.00"),
+        )
+        # "10.00" -> "10", "12.50" -> "12.5": the copy follows the configured percentage
+        label = f"{Decimal(percent):f}".rstrip("0").rstrip(".")
+
         if request.user.is_authenticated:
             eligible = is_first_purchase(request.user)
             if eligible:
                 message = (
-                    "Hai diritto al 10% di sconto su un prodotto del tuo primo ordine: "
+                    f"Hai diritto al {label}% di sconto su un prodotto del tuo primo ordine: "
                     "lo sconto viene applicato automaticamente."
                 )
             else:
@@ -241,15 +249,9 @@ class FirstPurchaseDiscountView(APIView):
         else:
             eligible = True
             message = (
-                "Registra un account e ottieni il 10% di sconto su un prodotto "
+                f"Registra un account e ottieni il {label}% di sconto su un prodotto "
                 "del tuo primo ordine."
             )
-
-        percent = getattr(
-            settings,
-            "FIRST_PURCHASE_DISCOUNT_PERCENT",
-            Decimal("10.00"),
-        )
 
         serializer = FirstPurchaseDiscountSerializer(
             data={
@@ -259,7 +261,9 @@ class FirstPurchaseDiscountView(APIView):
             }
         )
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.validated_data)
+        # .data (not .validated_data): runs the DecimalField through to_representation,
+        # so percent is the documented STRING "10.00" and not a float 10.0
+        return Response(serializer.data)
 
 
 class AddressViewSet(viewsets.ModelViewSet):

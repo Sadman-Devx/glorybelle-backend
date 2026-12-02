@@ -106,3 +106,40 @@ def test_cancel_of_a_missing_payment_intent_counts_as_cancelled():
     err = stripe.error.InvalidRequestError("No such payment_intent", param=None, code="resource_missing")
     with patch.object(stripe.PaymentIntent, "cancel", side_effect=err):
         stripe_client.cancel_payment_intent("pi_gone")  # must not raise
+
+
+# ---- Sentry: the shipped example must be safe to copy into production
+def _run_production_settings(sentry_dsn):
+    import os
+    import subprocess
+    import sys
+
+    code = (
+        "import os, django\n"
+        "os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings.production'\n"
+        "django.setup()\n"
+        "import sentry_sdk\n"
+        "print('SENTRY_ACTIVE=' + str(sentry_sdk.get_client().is_active()))\n"
+    )
+    env = {**os.environ, "SECRET_KEY": "x" * 50, "SENTRY_DSN": sentry_dsn}
+    return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+
+
+def test_env_example_ships_no_sentry_dsn():
+    from pathlib import Path
+
+    lines = (Path(__file__).resolve().parent.parent / ".env.example").read_text().splitlines()
+    values = [line.split("=", 1)[1].strip() for line in lines if line.startswith("SENTRY_DSN=")]
+    assert values == [""], "a placeholder DSN would initialise Sentry against a project that does not exist"
+
+
+def test_production_settings_start_cleanly_with_an_empty_sentry_dsn():
+    result = _run_production_settings("")
+    assert result.returncode == 0, result.stderr[-800:]
+    assert "SENTRY_ACTIVE=False" in result.stdout
+
+
+def test_a_dsn_shaped_value_does_initialise_sentry__which_is_why_the_example_must_stay_empty():
+    result = _run_production_settings("https://examplePublicKey@o0.ingest.sentry.io/0")
+    assert result.returncode == 0, result.stderr[-800:]
+    assert "SENTRY_ACTIVE=True" in result.stdout

@@ -28,23 +28,33 @@ def release_expired_reservations():
     1. Find all active reservations where expires_at < now
     2. For each, within a transaction:
        a. Lock the variant row (select_for_update)
-       b. Decrement reserved_quantity
-       c. Deactivate the reservation
+       b. Re-read the reservation under the lock; skip it if it is no longer active
+       c. Decrement reserved_quantity
+       d. Deactivate the reservation
     """
     now = timezone.now()
-    expired = StockReservation.objects.filter(
-        is_active=True,
-        expires_at__lt=now,
-    ).select_related("variant")
+    # Only the ids are read here. Everything else is re-read UNDER THE LOCK below: the list
+    # is a snapshot, and the payment webhook / cart operations may have released the very
+    # same reservation (and already decremented reserved_quantity) before we get to it.
+    expired_ids = list(
+        StockReservation.objects.filter(is_active=True, expires_at__lt=now)
+        .order_by("pk")
+        .values_list("pk", "variant_id")
+    )
 
     count = 0
-    for reservation in expired:
+    for reservation_id, variant_id in expired_ids:
         with transaction.atomic():
-            # Lock the variant row — minimum work inside the lock
-            variant = (
-                ProductVariant.objects.select_for_update()
-                .get(id=reservation.variant_id)
+            # Same lock order as the webhook / cart services: variant first, then reservation
+            variant = ProductVariant.objects.select_for_update().get(id=variant_id)
+            reservation = (
+                StockReservation.objects.select_for_update()
+                .filter(pk=reservation_id, is_active=True, expires_at__lt=now)
+                .first()
             )
+            if reservation is None:
+                continue  # already released by someone else — decrementing again would free stock that is not ours
+
             variant.reserved_quantity = max(
                 0, variant.reserved_quantity - reservation.quantity
             )
