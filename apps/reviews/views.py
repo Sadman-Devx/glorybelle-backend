@@ -40,7 +40,7 @@ class ProductReviewListView(generics.ListAPIView):
 
 class ProductReviewCreateView(generics.CreateAPIView):
     """
-    POST /api/products/{slug}/reviews/
+    POST /api/products/{slug}/reviews/create/
 
     Submit a new review for a product.
     Per PRD §3.4: new reviews start with is_approved=False (moderation queue).

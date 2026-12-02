@@ -58,6 +58,12 @@ when the value is `0`.
 * The storefront needs the matching **publishable** key in `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
   (baked in at build time — rebuild the frontend after changing it).
 
+### Stripe network limits
+`STRIPE_TIMEOUT_SECONDS` (default `10`) and `STRIPE_MAX_NETWORK_RETRIES` (default `2`) bound every Stripe API call.
+The Stripe SDK default is an 80 s timeout with no retries, longer than gunicorn's `--timeout 60`: a slow Stripe would get the
+worker killed in the middle of a checkout (which also holds a database transaction). Keep
+`(retries + 1) x timeout` below the gunicorn timeout. When Stripe is down, checkout answers `503 payment_unavailable`.
+
 ## 4. Smoke test after deploy
 1. Place a test order with card `4242 4242 4242 4242`.
 2. Order becomes `paid`, stock drops, confirmation email arrives, an `Invoice` row appears.
