@@ -34,6 +34,12 @@ class CategorySerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.IntegerField())
     def get_product_count(self, obj) -> int:
+        # CategoryViewSet annotates `active_product_count` so the list needs one
+        # query instead of one COUNT per category. Fall back for other callers
+        # (e.g. the nested category inside ProductDetailSerializer).
+        annotated = getattr(obj, "active_product_count", None)
+        if annotated is not None:
+            return annotated
         return obj.products.filter(is_active=True).count()
 
 
@@ -103,13 +109,21 @@ class ProductListSerializer(serializers.ModelSerializer):
     Product list serializer — lighter payload for the shop grid.
 
     Includes: category info, primary image, price range, available metals.
+
+    Performance: every variant/image lookup below goes through the prefetched
+    ``obj.variants.all()`` / ``obj.images.all()`` caches. Calling
+    ``obj.variants.filter(...)`` would bypass the prefetch and run extra queries
+    for every product (N+1), so active variants are filtered in Python.
     """
 
     category_name = serializers.CharField(source="category.name", read_only=True)
     category_slug = serializers.CharField(source="category.slug", read_only=True)
+    metal_display = serializers.CharField(source="get_metal_display", read_only=True)
+    gem_display = serializers.CharField(source="get_gem_display", read_only=True)
     primary_image = serializers.SerializerMethodField()
     hover_image = serializers.SerializerMethodField()
     price_range = serializers.SerializerMethodField()
+    min_price = serializers.SerializerMethodField()
     available_metals = serializers.SerializerMethodField()
 
     class Meta:
@@ -120,7 +134,9 @@ class ProductListSerializer(serializers.ModelSerializer):
             "slug",
             "base_price",
             "metal",
+            "metal_display",
             "gem",
+            "gem_display",
             "purity",
             "is_featured",
             "category_name",
@@ -128,15 +144,22 @@ class ProductListSerializer(serializers.ModelSerializer):
             "primary_image",
             "hover_image",
             "price_range",
+            "min_price",
             "available_metals",
         ]
         read_only_fields = fields
 
+    @staticmethod
+    def _active_variants(obj):
+        return [variant for variant in obj.variants.all() if variant.is_active]
+
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_primary_image(self, obj) -> str | None:
+        # The grid renders cards ~200-300px wide, so the 400px WebP rendition is
+        # enough (the 800px one is only needed on the product detail page).
         img = obj.primary_image
         if img and img.media_asset_id:
-            return public_media_url(img.media_asset.object_key_800)
+            return public_media_url(img.media_asset.object_key_400)
         if img and img.image:
             return self.context["request"].build_absolute_uri(img.image.url)
         return None
@@ -148,16 +171,25 @@ class ProductListSerializer(serializers.ModelSerializer):
             return self.context["request"].build_absolute_uri(img.image_alt.url)
         return None
 
+    def _price_bounds(self, obj):
+        variants = self._active_variants(obj)
+        if not variants:
+            return obj.base_price, obj.base_price
+        prices = [variant.price for variant in variants]
+        return min(prices), max(prices)
+
     @extend_schema_field(
         serializers.DictField(child=serializers.CharField())
     )
     def get_price_range(self, obj) -> dict[str, str]:
         """Return min/max price across active variants."""
-        variants = obj.variants.filter(is_active=True)
-        if not variants.exists():
-            return {"min": str(obj.base_price), "max": str(obj.base_price)}
-        prices = [v.price for v in variants]
-        return {"min": str(min(prices)), "max": str(max(prices))}
+        low, high = self._price_bounds(obj)
+        return {"min": str(low), "max": str(high)}
+
+    @extend_schema_field(serializers.CharField())
+    def get_min_price(self, obj) -> str:
+        """Lowest active-variant price — what the shop card shows."""
+        return str(self._price_bounds(obj)[0])
 
     @extend_schema_field(
         serializers.ListField(child=serializers.CharField())
@@ -166,23 +198,17 @@ class ProductListSerializer(serializers.ModelSerializer):
         """
         Return list of metals that have REAL availability > 0.
 
-        P0 fix #4 — previous code filtered by `stock_quantity__gt=0`, which
-        ignores reserved_quantity. A fully-reserved variant (stock=1,
-        reserved=1, available=0) was incorrectly reported as "available",
-        so customers could see + filter by a metal that they could never
-        actually add to cart.
-
-        Per backend-design PDF §6.11: available stock = stock_quantity −
-        reserved_quantity. We compute this in Python because Django ORM
-        can't directly subtract two columns in a filter without F()
-        expressions + annotation; the variants list is already prefetched
-        (no extra query cost), so iterating in Python is fine here.
+        Available stock = stock_quantity - reserved_quantity (reserved stock
+        belongs to active carts). Computed in Python from the prefetched
+        variants, so no extra query per product.
         """
-        available_metals = set()
-        for variant in obj.variants.filter(is_active=True):
-            if variant.stock_quantity - variant.reserved_quantity > 0:
-                available_metals.add(variant.metal)
-        return sorted(available_metals)
+        return sorted(
+            {
+                variant.metal
+                for variant in self._active_variants(obj)
+                if variant.stock_quantity - variant.reserved_quantity > 0
+            }
+        )
 
 
 class ProductDetailSerializer(serializers.ModelSerializer):

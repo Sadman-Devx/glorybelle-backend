@@ -38,6 +38,7 @@ CONTENT_TYPES = {
     "image/png": "PNG",
     "image/webp": "WEBP",
 }
+ALLOWED_IMAGE_FORMATS = tuple(CONTENT_TYPES.values())
 RENDITION_SIZES = (400, 800, 1600)
 
 
@@ -141,7 +142,9 @@ def _process_image(data, declared_content_type):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            source = Image.open(io.BytesIO(data))
+            # Only the three formats we accept are allowed to parse the bytes, so a
+            # crafted PSD/FITS/... file never reaches those (more exotic) decoders.
+            source = Image.open(io.BytesIO(data), formats=ALLOWED_IMAGE_FORMATS)
             actual_format = source.format
             if actual_format != CONTENT_TYPES[declared_content_type]:
                 raise ValidationError(
@@ -153,7 +156,7 @@ def _process_image(data, declared_content_type):
                 raise ValidationError({"file": "Le immagini animate non sono supportate."})
             source.verify()
 
-            source = Image.open(io.BytesIO(data))
+            source = Image.open(io.BytesIO(data), formats=ALLOWED_IMAGE_FORMATS)
             source = ImageOps.exif_transpose(source)
             source.load()
     except ValidationError:

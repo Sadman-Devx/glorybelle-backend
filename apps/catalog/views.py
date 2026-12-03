@@ -17,6 +17,7 @@ Cache invalidation is signal-driven (catalog/signals.py on save/delete).
 import logging
 
 from django.conf import settings
+from django.db.models import Count, Q
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -59,7 +60,19 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "slug"
 
     def get_queryset(self):
-        return Category.objects.filter(is_active=True).prefetch_related("products")
+        # One query for the whole list: the active-product count is computed in
+        # SQL instead of loading every product (prefetch) or COUNT-ing per row.
+        # annotate() + COUNT adds a GROUP BY, which makes Django ignore
+        # Meta.ordering, so the category order is restated explicitly.
+        return (
+            Category.objects.filter(is_active=True)
+            .annotate(
+                active_product_count=Count(
+                    "products", filter=Q(products__is_active=True)
+                )
+            )
+            .order_by("sort_order", "name")
+        )
 
     def list(self, request, *args, **kwargs):
         """List categories — cached (P1 fix #14)."""

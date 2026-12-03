@@ -37,7 +37,7 @@ class ProductSearchView(generics.ListAPIView):
         queryset = (
             Product.objects.filter(is_active=True)
             .select_related("category")
-            .prefetch_related("variants", "images")
+            .prefetch_related("variants", "images__media_asset")
         )
         # Case-insensitive contains on name OR description
         queryset = queryset.filter(

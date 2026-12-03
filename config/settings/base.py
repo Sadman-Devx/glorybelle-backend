@@ -91,7 +91,11 @@ INSTALLED_APPS = ["unfold"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 # Middleware
 # =============================================================================
 MIDDLEWARE = [
+    # Outermost so it compresses the final body. Limited to public catalog GETs
+    # (see core/middleware.py) — never site-wide, to avoid BREACH on HTML pages.
+    "core.middleware.PublicCatalogGZipMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "core.middleware.PublicCatalogCacheControlMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",

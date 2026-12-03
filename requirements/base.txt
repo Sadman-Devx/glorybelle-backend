@@ -34,7 +34,7 @@ dj-database-url>=2.2,<3.0
 boto3>=1.35,<2.0
 cloudinary>=1.40,<2.0
 django-cloudinary-storage>=0.3,<1.0
-Pillow>=10.0,<12.0
+Pillow>=12.1.1,<14.0  # 11.x has known CVEs (PSD/FITS/font decoders); fixes start at 12.1.1
 
 # Payments
 stripe>=10.0,<11.0

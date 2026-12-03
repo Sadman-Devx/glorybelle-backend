@@ -35,7 +35,7 @@ class WishlistListView(generics.ListAPIView):
         return (
             WishlistItem.objects.filter(user=self.request.user)
             .select_related("product__category")
-            .prefetch_related("product__variants", "product__images")
+            .prefetch_related("product__variants", "product__images__media_asset")
         )
 
 

@@ -33,7 +33,7 @@ def make_cache_key(prefix: str, **kwargs) -> str:
         → "product_list:a1b2c3d4"
     """
     raw = "|".join(f"{k}={v}" for k, v in sorted(kwargs.items()) if v is not None)
-    suffix = hashlib.md5(raw.encode()).hexdigest()[:8]
+    suffix = hashlib.sha256(raw.encode()).hexdigest()[:32]
     return f"{prefix}:{suffix}"
 
 
