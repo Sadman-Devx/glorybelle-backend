@@ -66,3 +66,9 @@ if settings.DEBUG:
         ] + urlpatterns
     except ImportError:
         pass
+
+# Development-only admin media storage (see admin_api/local_media.py).
+if settings.ADMIN_MEDIA_LOCAL:
+    from admin_api.local_media import urlpatterns as local_media_urls
+
+    urlpatterns += local_media_urls

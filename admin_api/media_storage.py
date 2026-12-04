@@ -20,6 +20,10 @@ class MediaStorageError(APIException):
 
 
 def get_s3_client():
+    if settings.ADMIN_MEDIA_LOCAL:
+        from .local_media import LocalMediaClient
+
+        return LocalMediaClient()
     if not settings.ADMIN_MEDIA_S3_BUCKET:
         raise MediaStorageUnavailable(
             "L'archiviazione media amministrativa non è configurata."

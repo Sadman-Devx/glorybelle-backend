@@ -14,6 +14,10 @@ Redis is NOT required: cache is in-memory and Celery runs eagerly.
 """
 from .local import *  # noqa: F401, F403
 
+# Tests describe production media behaviour unless they opt into local storage.
+ADMIN_MEDIA_LOCAL = False
+ADMIN_MEDIA_PUBLIC_BASE_URL = config("ADMIN_MEDIA_PUBLIC_BASE_URL", default="")  # noqa: F405
+
 SECRET_KEY = "test-only-secret-key-that-is-at-least-thirty-two-bytes"
 
 # =============================================================================

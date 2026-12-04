@@ -17,9 +17,13 @@ Cache invalidation is signal-driven (catalog/signals.py on save/delete).
 import logging
 
 from django.conf import settings
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Min, Q
+from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -32,7 +36,7 @@ from core.cache import (
     set_cached,
 )
 
-from .filters import ProductFilter
+from .filters import CatalogOrderingFilter, ProductFilter, with_effective_price
 from .models import Category, Product
 from .serializers import (
     CategorySerializer,
@@ -100,20 +104,23 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     GET /api/products/?category=anelli&metal=silver  → filtered
     GET /api/products/?featured=true                 → featured only (still works)
     GET /api/products/featured/                     → featured only (P1 fix #10 — dedicated endpoint)
+    GET /api/products/facets/                        → what is available (drives "coming soon")
+    GET /api/products/?min_price=250&max_price=1000  → price range (shown price)
     GET /api/products/{slug}/                        → product detail
     """
 
     permission_classes = [AllowAny]
     filterset_class = ProductFilter
     lookup_field = "slug"
-    ordering_fields = ["base_price", "created_at", "name"]
+    filter_backends = [DjangoFilterBackend, SearchFilter, CatalogOrderingFilter]
+    ordering_fields = ["base_price", "created_at", "name", "is_featured"]
     ordering = ["-created_at"]
     search_fields = ["name", "description"]
 
     def get_queryset(self):
         """Active products with related data prefetched."""
         return (
-            Product.objects.filter(is_active=True)
+            with_effective_price(Product.objects.filter(is_active=True))
             .select_related("category")
             .prefetch_related("variants", "images__media_asset")
         )
@@ -179,3 +186,60 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    @extend_schema(
+        filters=False,
+        responses=inline_serializer(
+            name="ProductFacet",
+            many=True,
+            fields={
+                "category": serializers.CharField(),
+                "metal": serializers.CharField(),
+                "gem": serializers.CharField(),
+                "count": serializers.IntegerField(),
+                "min_price": serializers.CharField(),
+                "max_price": serializers.CharField(),
+            },
+        ),
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="facets",
+        pagination_class=None,
+        filter_backends=[],
+    )
+    def facets(self, request):
+        """
+        GET /api/products/facets/
+
+        One row per (category, metal, gem) that has at least one active product.
+        A combination that is missing here has nothing to sell, so the
+        storefront labels it "coming soon" without any manual switch.
+        """
+        cache_key = make_cache_key(PRODUCT_LIST_PREFIX, kind="facets")
+        data = get_cached(cache_key)
+        if data is None:
+            rows = (
+                with_effective_price(Product.objects.filter(is_active=True))
+                .values("category__slug", "metal", "gem")
+                .annotate(
+                    count=Count("pk"),
+                    low=Min("effective_price"),
+                    high=Max("effective_price"),
+                )
+                .order_by("category__slug", "metal", "gem")
+            )
+            data = [
+                {
+                    "category": row["category__slug"],
+                    "metal": row["metal"],
+                    "gem": row["gem"],
+                    "count": row["count"],
+                    "min_price": f"{row['low']:.2f}",
+                    "max_price": f"{row['high']:.2f}",
+                }
+                for row in rows
+            ]
+            set_cached(cache_key, data, ttl=PRODUCT_LIST_TTL)
+        return Response(data)

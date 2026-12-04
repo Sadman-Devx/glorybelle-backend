@@ -16,6 +16,13 @@ DEBUG = True
 DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
 
 # =============================================================================
+# Admin uploads without an S3 bucket — keep files on disk (development only)
+# =============================================================================
+if not ADMIN_MEDIA_S3_BUCKET:  # noqa: F405
+    ADMIN_MEDIA_LOCAL = True
+    ADMIN_MEDIA_PUBLIC_BASE_URL = "http://localhost:8000/local-media"
+
+# =============================================================================
 # Django Debug Toolbar
 # =============================================================================
 INSTALLED_APPS += ["debug_toolbar"]  # noqa: F405

@@ -217,6 +217,9 @@ ADMIN_MEDIA_S3_SECRET_ACCESS_KEY = config(
 )
 ADMIN_MEDIA_PUBLIC_BASE_URL = config("ADMIN_MEDIA_PUBLIC_BASE_URL", default="")
 ADMIN_MEDIA_PRESIGN_TTL = config("ADMIN_MEDIA_PRESIGN_TTL", default=300, cast=int)
+# Development-only disk storage for admin uploads (switched on in local.py).
+ADMIN_MEDIA_LOCAL = False
+ADMIN_MEDIA_LOCAL_ROOT = MEDIA_ROOT / "admin"
 
 # =============================================================================
 # Default primary key field type

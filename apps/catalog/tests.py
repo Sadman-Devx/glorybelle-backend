@@ -110,7 +110,8 @@ class TestProductAPI:
 
     def test_filter_by_price_range(self, api_client, product_with_variants):
         url = reverse("product-list")
-        response = api_client.get(url, {"min_price": 100, "max_price": 200})
+        # The card shows 99.00 (cheapest active variant), so that is what filters.
+        response = api_client.get(url, {"min_price": 90, "max_price": 100})
         assert response.status_code == 200
         assert len(response.data["results"]) == 1
 
