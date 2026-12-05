@@ -259,6 +259,8 @@ class AdminMediaListRegisterView(APIView):
                 + Count("hero_images", distinct=True)
                 + Count("instagram_images", distinct=True)
                 + Count("testimonial_photos", distinct=True)
+                + Count("about_pages", distinct=True)
+                + Count("home_craft_sections", distinct=True)
             )
         )
 
@@ -417,6 +419,8 @@ class AdminMediaDeleteView(APIView):
                 or asset.hero_images.exists()
                 or asset.instagram_images.exists()
                 or asset.testimonial_photos.exists()
+                or asset.about_pages.exists()
+                or asset.home_craft_sections.exists()
             ):
                 return Response(
                     {"detail": "Rimuovi l'immagine dai prodotti e dai contenuti prima di eliminarla."},

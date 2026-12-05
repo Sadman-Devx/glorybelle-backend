@@ -2,7 +2,7 @@ from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_field
 
 from apps.catalog.models import MediaAsset
-from apps.site_content.models import HeroImage, Testimonial
+from apps.site_content.models import ATELIER_STEP_COUNT, HeroImage, Testimonial
 from .media_storage import public_media_url
 
 
@@ -145,3 +145,116 @@ class InstagramGridUpdateSerializer(serializers.Serializer):
                 "Una o più immagini selezionate non esistono."
             )
         return asset_ids
+
+
+class SiteSettingsSerializer(serializers.Serializer):
+    contact_email = serializers.EmailField(allow_blank=True)
+    contact_phone = serializers.RegexField(
+        r"^[0-9+() .\-]*$",
+        max_length=40,
+        allow_blank=True,
+        error_messages={"invalid": "Usa solo cifre, spazi e i simboli + ( ) . -"},
+    )
+    contact_hours = serializers.CharField(max_length=120, allow_blank=True)
+    announcements = serializers.ListField(
+        child=serializers.CharField(max_length=120), max_length=5
+    )
+
+
+class AboutValueSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=80)
+    text = serializers.CharField(max_length=400)
+
+
+class AboutContentSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, allow_blank=True)
+    lead = serializers.CharField(max_length=500, allow_blank=True)
+    story = serializers.CharField(max_length=6000, allow_blank=True)
+    values = serializers.ListField(child=AboutValueSerializer(), max_length=3)
+
+
+class _AdminImageFields(serializers.Serializer):
+    image_asset_id = serializers.PrimaryKeyRelatedField(
+        source="image_asset", queryset=MediaAsset.objects.all(), allow_null=True
+    )
+    image = ContentMediaAssetSerializer(source="image_asset", read_only=True, allow_null=True)
+
+
+class AdminAboutSerializer(_AdminImageFields, AboutContentSerializer):
+    pass
+
+
+class _PublicImageFields(serializers.Serializer):
+    image_url = serializers.SerializerMethodField()
+    image_alt = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_blank=True))
+    def get_image_url(self, row):
+        asset = row.image_asset
+        return public_media_url(asset.object_key_1600) if asset else ""
+
+    @extend_schema_field(serializers.CharField(allow_blank=True))
+    def get_image_alt(self, row):
+        return row.image_asset.alt_text if row.image_asset else ""
+
+
+class PublicAboutSerializer(_PublicImageFields, AboutContentSerializer):
+    pass
+
+
+class HomeCraftContentSerializer(serializers.Serializer):
+    eyebrow = serializers.CharField(max_length=80, allow_blank=True)
+    title = serializers.CharField(max_length=120, allow_blank=True)
+    text = serializers.CharField(max_length=600, allow_blank=True)
+    button_label = serializers.CharField(max_length=40, allow_blank=True)
+
+
+class AdminHomeCraftSerializer(_AdminImageFields, HomeCraftContentSerializer):
+    pass
+
+
+class PublicHomeCraftSerializer(_PublicImageFields, HomeCraftContentSerializer):
+    pass
+
+
+class AtelierTypeSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=120, allow_blank=True)
+    lead = serializers.CharField(max_length=400, allow_blank=True)
+    cta = serializers.CharField(max_length=60, allow_blank=True)
+    metals = serializers.CharField(max_length=200, allow_blank=True)
+    stones = serializers.CharField(max_length=200, allow_blank=True)
+    customisation = serializers.CharField(max_length=200, allow_blank=True)
+
+
+class AtelierTypesSerializer(serializers.Serializer):
+    anelli = AtelierTypeSerializer()
+    collane = AtelierTypeSerializer()
+    orecchini = AtelierTypeSerializer()
+
+
+class AtelierStepSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=80, allow_blank=True)
+    text = serializers.CharField(max_length=400, allow_blank=True)
+
+
+class AtelierPageSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, allow_blank=True)
+    lead = serializers.CharField(max_length=500, allow_blank=True)
+    types = AtelierTypesSerializer()
+    steps = serializers.ListField(
+        child=AtelierStepSerializer(),
+        min_length=ATELIER_STEP_COUNT,
+        max_length=ATELIER_STEP_COUNT,
+    )
+
+
+class ShippingPageSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, allow_blank=True)
+    lead = serializers.CharField(max_length=500, allow_blank=True)
+    shipping_text = serializers.CharField(max_length=4000, allow_blank=True)
+    returns_text = serializers.CharField(max_length=2000, allow_blank=True)
+    return_steps = serializers.ListField(
+        child=serializers.CharField(max_length=300), max_length=6
+    )
+    custom_text = serializers.CharField(max_length=2000, allow_blank=True)
+    warranty_text = serializers.CharField(max_length=2000, allow_blank=True)

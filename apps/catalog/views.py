@@ -36,7 +36,12 @@ from core.cache import (
     set_cached,
 )
 
-from .filters import CatalogOrderingFilter, ProductFilter, with_effective_price
+from .filters import (
+    CatalogOrderingFilter,
+    ProductFilter,
+    in_metal,
+    with_effective_price,
+)
 from .models import Category, Product
 from .serializers import (
     CategorySerializer,
@@ -115,12 +120,25 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, CatalogOrderingFilter]
     ordering_fields = ["base_price", "created_at", "name", "is_featured"]
     ordering = ["-created_at"]
-    search_fields = ["name", "description"]
+    search_fields = ["name", "description", "category__name"]
+
+    def selected_metal(self):
+        """The valid ``?metal=`` of a listing; prices then refer to that metal."""
+        # Never on the detail page: its response is cached by slug alone.
+        if self.request is None or self.action == "retrieve":
+            return None
+        metal = self.request.query_params.get("metal")
+        return metal if metal in dict(Product.METAL_CHOICES) else None
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "metal": self.selected_metal()}
 
     def get_queryset(self):
         """Active products with related data prefetched."""
         return (
-            with_effective_price(Product.objects.filter(is_active=True))
+            with_effective_price(
+                Product.objects.filter(is_active=True), self.selected_metal()
+            )
             .select_related("category")
             .prefetch_related("variants", "images__media_asset")
         )
@@ -213,33 +231,38 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         """
         GET /api/products/facets/
 
-        One row per (category, metal, gem) that has at least one active product.
+        One row per (category, metal, gem) that has at least one product for sale
+        in that metal (see ``in_metal``).
         A combination that is missing here has nothing to sell, so the
         storefront labels it "coming soon" without any manual switch.
         """
         cache_key = make_cache_key(PRODUCT_LIST_PREFIX, kind="facets")
         data = get_cached(cache_key)
         if data is None:
-            rows = (
-                with_effective_price(Product.objects.filter(is_active=True))
-                .values("category__slug", "metal", "gem")
-                .annotate(
-                    count=Count("pk"),
-                    low=Min("effective_price"),
-                    high=Max("effective_price"),
+            active = Product.objects.filter(is_active=True)
+            data = []
+            for metal, _label in Product.METAL_CHOICES:
+                rows = (
+                    with_effective_price(in_metal(active, metal), metal)
+                    .values("category__slug", "gem")
+                    .annotate(
+                        count=Count("pk"),
+                        low=Min("effective_price"),
+                        high=Max("effective_price"),
+                    )
+                    .order_by("category__slug", "gem")
                 )
-                .order_by("category__slug", "metal", "gem")
-            )
-            data = [
-                {
-                    "category": row["category__slug"],
-                    "metal": row["metal"],
-                    "gem": row["gem"],
-                    "count": row["count"],
-                    "min_price": f"{row['low']:.2f}",
-                    "max_price": f"{row['high']:.2f}",
-                }
-                for row in rows
-            ]
+                data += [
+                    {
+                        "category": row["category__slug"],
+                        "metal": metal,
+                        "gem": row["gem"],
+                        "count": row["count"],
+                        "min_price": f"{row['low']:.2f}",
+                        "max_price": f"{row['high']:.2f}",
+                    }
+                    for row in rows
+                ]
+            data.sort(key=lambda row: (row["category"], row["metal"], row["gem"]))
             set_cached(cache_key, data, ttl=PRODUCT_LIST_TTL)
         return Response(data)

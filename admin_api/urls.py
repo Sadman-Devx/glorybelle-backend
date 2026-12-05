@@ -39,6 +39,11 @@ from .order_views import (
     AdminOrderTransitionView,
 )
 from .content_views import (
+    AdminAboutView,
+    AdminAtelierView,
+    AdminHomeCraftView,
+    AdminShippingView,
+    AdminSiteSettingsView,
     AdminHeroDetailView,
     AdminHeroListCreateView,
     AdminInstagramGridView,
@@ -93,6 +98,11 @@ urlpatterns = [
         AdminTestimonialDetailView.as_view(),
         name="content-testimonial-detail",
     ),
+    path("content/settings/", AdminSiteSettingsView.as_view(), name="content-settings"),
+    path("content/about/", AdminAboutView.as_view(), name="content-about"),
+    path("content/home-craft/", AdminHomeCraftView.as_view(), name="content-home-craft"),
+    path("content/atelier/", AdminAtelierView.as_view(), name="content-atelier"),
+    path("content/shipping/", AdminShippingView.as_view(), name="content-shipping"),
     path("staff/", AdminStaffListCreateView.as_view(), name="staff"),
     path(
         "staff/role-audit/",

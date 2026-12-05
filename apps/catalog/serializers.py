@@ -153,6 +153,15 @@ class ProductListSerializer(serializers.ModelSerializer):
     def _active_variants(obj):
         return [variant for variant in obj.variants.all() if variant.is_active]
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        # Listing filtered by metal: label the card with that metal.
+        metal = self.context.get("metal")
+        if metal:
+            data["metal"] = metal
+            data["metal_display"] = str(dict(Product.METAL_CHOICES)[metal])
+        return data
+
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_primary_image(self, obj) -> str | None:
         # The grid renders cards ~200-300px wide, so the 400px WebP rendition is
@@ -173,6 +182,9 @@ class ProductListSerializer(serializers.ModelSerializer):
 
     def _price_bounds(self, obj):
         variants = self._active_variants(obj)
+        metal = self.context.get("metal")
+        if metal:
+            variants = [variant for variant in variants if variant.metal == metal]
         if not variants:
             return obj.base_price, obj.base_price
         prices = [variant.price for variant in variants]

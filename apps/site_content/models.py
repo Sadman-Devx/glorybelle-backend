@@ -104,3 +104,141 @@ class Testimonial(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class SiteSettings(models.Model):
+    """Shop-wide texts. A blank field means "use the storefront default"."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    contact_email = models.EmailField(_("Email di contatto"), blank=True)
+    contact_phone = models.CharField(_("Telefono"), max_length=40, blank=True)
+    contact_hours = models.CharField(_("Orari"), max_length=120, blank=True)
+    announcements = models.JSONField(_("Barra annunci"), default=list, blank=True)
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Impostazioni del sito")
+        verbose_name_plural = _("Impostazioni del sito")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_settings_singleton"),
+        ]
+
+    def __str__(self):
+        return "Impostazioni del sito"
+
+
+class AboutPage(models.Model):
+    """Editable "Chi siamo" page. A blank field means "use the storefront default"."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    title = models.CharField(_("Titolo"), max_length=200, blank=True)
+    lead = models.TextField(_("Introduzione"), max_length=500, blank=True)
+    story = models.TextField(_("Storia"), max_length=6000, blank=True)
+    values = models.JSONField(_("Valori"), default=list, blank=True)
+    image_asset = models.ForeignKey(
+        "catalog.MediaAsset",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="about_pages",
+        verbose_name=_("Immagine"),
+    )
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Pagina Chi siamo")
+        verbose_name_plural = _("Pagina Chi siamo")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_about_singleton"),
+        ]
+
+    def __str__(self):
+        return "Chi siamo"
+
+
+class HomeCraftSection(models.Model):
+    """Home page "Tradizione Artigianale" block. Blank = storefront default."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    eyebrow = models.CharField(_("Occhiello"), max_length=80, blank=True)
+    title = models.CharField(_("Titolo"), max_length=120, blank=True)
+    text = models.TextField(_("Testo"), max_length=600, blank=True)
+    button_label = models.CharField(_("Testo del pulsante"), max_length=40, blank=True)
+    image_asset = models.ForeignKey(
+        "catalog.MediaAsset",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="home_craft_sections",
+        verbose_name=_("Immagine"),
+    )
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Sezione Tradizione Artigianale")
+        verbose_name_plural = _("Sezione Tradizione Artigianale")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_craft_singleton"),
+        ]
+
+    def __str__(self):
+        return "Tradizione Artigianale"
+
+
+# The jewellery types are routes (/atelier/<slug>), so the set is fixed.
+ATELIER_SLUGS = ("anelli", "collane", "orecchini")
+ATELIER_TYPE_FIELDS = ("title", "lead", "cta", "metals", "stones", "customisation")
+ATELIER_STEP_COUNT = 4
+
+
+def blank_atelier_types():
+    return {slug: dict.fromkeys(ATELIER_TYPE_FIELDS, "") for slug in ATELIER_SLUGS}
+
+
+def blank_atelier_steps():
+    return [{"title": "", "text": ""} for _index in range(ATELIER_STEP_COUNT)]
+
+
+class AtelierPage(models.Model):
+    """Editable Atelier texts. A blank field means "use the storefront default"."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    title = models.CharField(_("Titolo"), max_length=200, blank=True)
+    lead = models.TextField(_("Introduzione"), max_length=500, blank=True)
+    types = models.JSONField(_("Tipologie"), default=blank_atelier_types)
+    steps = models.JSONField(_("Come funziona"), default=blank_atelier_steps)
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Pagina Atelier")
+        verbose_name_plural = _("Pagina Atelier")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_atelier_singleton"),
+        ]
+
+    def __str__(self):
+        return "Atelier"
+
+
+class ShippingPage(models.Model):
+    """Editable "Spedizioni e resi" texts. Blank = storefront default."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    title = models.CharField(_("Titolo"), max_length=200, blank=True)
+    lead = models.TextField(_("Introduzione"), max_length=500, blank=True)
+    shipping_text = models.TextField(_("Spedizione"), max_length=4000, blank=True)
+    returns_text = models.TextField(_("Resi"), max_length=2000, blank=True)
+    return_steps = models.JSONField(_("Passaggi del reso"), default=list, blank=True)
+    custom_text = models.TextField(_("Gioielli su misura"), max_length=2000, blank=True)
+    warranty_text = models.TextField(_("Autenticità e garanzia"), max_length=2000, blank=True)
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Pagina Spedizioni e resi")
+        verbose_name_plural = _("Pagina Spedizioni e resi")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_shipping_singleton"),
+        ]
+
+    def __str__(self):
+        return "Spedizioni e resi"

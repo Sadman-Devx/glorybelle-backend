@@ -5,25 +5,43 @@ django-filter FilterSet: category, metal, gem, price range.
 Per roadmap Day 3: GET /api/products/?category=anelli&metal=argento
 """
 import django_filters
-from django.db.models import DecimalField, Min, OuterRef, Subquery
+from django.db.models import DecimalField, Exists, Min, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from rest_framework.filters import OrderingFilter
 
 from .models import Product, ProductVariant
 
 
-def with_effective_price(queryset):
+def active_variants():
+    return ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
+
+
+def in_metal(queryset, metal):
+    """
+    Products that can be bought in ``metal``: one of their active variants has
+    it. A product without active variants counts under its default metal.
+    """
+    return queryset.filter(
+        Q(Exists(active_variants().filter(metal=metal)))
+        | Q(~Exists(active_variants()), metal=metal)
+    )
+
+
+def with_effective_price(queryset, metal=None):
     """
     Annotate ``effective_price``: the price the shop card shows.
 
-    That is the cheapest active variant (its override, else the base price), or
-    the base price when the product has no active variant. Price filtering and
+    That is the cheapest active variant (its override, else the base price) —
+    of ``metal`` only, when one is selected — or the base price when there is no
+    such variant. Price filtering and
     price sorting must use this value, otherwise a card can show a price that is
     outside the range the customer selected.
     """
+    variants = active_variants()
+    if metal:
+        variants = variants.filter(metal=metal)
     cheapest_variant = (
-        ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
-        .values("product")
+        variants.values("product")
         .annotate(low=Min(Coalesce("price_override", "product__base_price")))
         .values("low")
     )
@@ -67,11 +85,7 @@ class ProductFilter(django_filters.FilterSet):
         lookup_expr="exact",
         label="Categoria (slug)",
     )
-    metal = django_filters.CharFilter(
-        field_name="metal",
-        lookup_expr="exact",
-        label="Metallo",
-    )
+    metal = django_filters.CharFilter(method="filter_metal", label="Metallo")
     gem = django_filters.CharFilter(
         field_name="gem",
         lookup_expr="exact",
@@ -91,6 +105,9 @@ class ProductFilter(django_filters.FilterSet):
         field_name="is_featured",
         label="In evidenza",
     )
+
+    def filter_metal(self, queryset, name, value):
+        return in_metal(queryset, value)
 
     class Meta:
         model = Product

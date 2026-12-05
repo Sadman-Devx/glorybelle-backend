@@ -8,22 +8,34 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.site_content.models import (
+    AboutPage,
+    AtelierPage,
     HeroImage,
+    HomeCraftSection,
     InstagramGrid,
     InstagramGridImage,
+    ShippingPage,
+    SiteSettings,
     Testimonial,
 )
 
 from .authentication import AdminJWTAuthentication
 from .content_serializers import (
+    AdminAboutSerializer,
     AdminHeroImageSerializer,
+    AdminHomeCraftSerializer,
     AdminInstagramGridSerializer,
     AdminTestimonialSerializer,
+    AtelierPageSerializer,
     ContentMediaAssetSerializer,
     InstagramGridUpdateSerializer,
+    PublicAboutSerializer,
     PublicHeroImageSerializer,
+    PublicHomeCraftSerializer,
     PublicInstagramGridSerializer,
     PublicTestimonialSerializer,
+    ShippingPageSerializer,
+    SiteSettingsSerializer,
 )
 from .media_storage import public_media_url
 from .pagination import AdminPagination
@@ -193,3 +205,97 @@ class PublicTestimonialListView(generics.ListAPIView):
 
     def get_queryset(self):
         return Testimonial.objects.filter(active=True).select_related("photo_asset")
+
+
+def _singleton(model):
+    """The saved row, or an unsaved one holding the (blank) defaults. GET never writes."""
+    return model.objects.filter(pk=1).first() or model(pk=1)
+
+
+class _AdminSingletonView(APIView):
+    authentication_classes = [AdminJWTAuthentication]
+    permission_classes = [IsAdminReaderManagerWriter]
+    model = None
+    serializer_class = None
+
+    def get(self, request):
+        return Response(self.serializer_class(_singleton(self.model)).data)
+
+    def put(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            row, _ = self.model.objects.update_or_create(
+                pk=1, defaults=serializer.validated_data
+            )
+        return Response(self.serializer_class(row).data)
+
+
+@extend_schema(request=SiteSettingsSerializer, responses=SiteSettingsSerializer)
+class AdminSiteSettingsView(_AdminSingletonView):
+    model = SiteSettings
+    serializer_class = SiteSettingsSerializer
+
+
+@extend_schema(request=AdminAboutSerializer, responses=AdminAboutSerializer)
+class AdminAboutView(_AdminSingletonView):
+    model = AboutPage
+    serializer_class = AdminAboutSerializer
+
+
+@extend_schema(request=AdminHomeCraftSerializer, responses=AdminHomeCraftSerializer)
+class AdminHomeCraftView(_AdminSingletonView):
+    model = HomeCraftSection
+    serializer_class = AdminHomeCraftSerializer
+
+
+@extend_schema(request=AtelierPageSerializer, responses=AtelierPageSerializer)
+class AdminAtelierView(_AdminSingletonView):
+    model = AtelierPage
+    serializer_class = AtelierPageSerializer
+
+
+@extend_schema(request=ShippingPageSerializer, responses=ShippingPageSerializer)
+class AdminShippingView(_AdminSingletonView):
+    model = ShippingPage
+    serializer_class = ShippingPageSerializer
+
+
+class _PublicSingletonView(APIView):
+    permission_classes = [AllowAny]
+    http_method_names = ["get", "head", "options"]
+    model = None
+    serializer_class = None
+
+    def get(self, request):
+        return Response(self.serializer_class(_singleton(self.model)).data)
+
+
+@extend_schema(responses=SiteSettingsSerializer)
+class PublicSiteSettingsView(_PublicSingletonView):
+    model = SiteSettings
+    serializer_class = SiteSettingsSerializer
+
+
+@extend_schema(responses=PublicAboutSerializer)
+class PublicAboutView(_PublicSingletonView):
+    model = AboutPage
+    serializer_class = PublicAboutSerializer
+
+
+@extend_schema(responses=PublicHomeCraftSerializer)
+class PublicHomeCraftView(_PublicSingletonView):
+    model = HomeCraftSection
+    serializer_class = PublicHomeCraftSerializer
+
+
+@extend_schema(responses=AtelierPageSerializer)
+class PublicAtelierView(_PublicSingletonView):
+    model = AtelierPage
+    serializer_class = AtelierPageSerializer
+
+
+@extend_schema(responses=ShippingPageSerializer)
+class PublicShippingView(_PublicSingletonView):
+    model = ShippingPage
+    serializer_class = ShippingPageSerializer
