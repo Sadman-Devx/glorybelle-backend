@@ -1,0 +1,1 @@
+GLORYBELLE — ricevuta della tua dichiarazione di recesso n. {{ enquiry.pk }}

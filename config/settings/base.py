@@ -177,7 +177,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # =============================================================================
 # Internationalization — Italian market
 # =============================================================================
-LANGUAGE_CODE = "en"
+# Used when a request names no language (server-side fetches, Celery e-mails).
+LANGUAGE_CODE = "it"
 LANGUAGES = [
     ("it", "Italiano"),
     ("en", "English"),
@@ -256,6 +257,7 @@ REST_FRAMEWORK = {
         "user": "1000/hour",
         "admin_login": "5/minute",
         "enquiry_create": "5/hour",
+        "withdrawal": "10/hour",
         "order_lookup": "20/min",
         "login": "10/min",
         "newsletter_subscribe": "5/hour",

@@ -113,7 +113,17 @@ class SiteSettings(models.Model):
     contact_email = models.EmailField(_("Email di contatto"), blank=True)
     contact_phone = models.CharField(_("Telefono"), max_length=40, blank=True)
     contact_hours = models.CharField(_("Orari"), max_length=120, blank=True)
+    whatsapp_number = models.CharField(_("Numero WhatsApp"), max_length=30, blank=True)
     announcements = models.JSONField(_("Barra annunci"), default=list, blank=True)
+    # Seller identification shown in the footer, privacy and terms pages. No defaults:
+    # only what the owner enters is published.
+    legal_name = models.CharField(_("Ragione sociale"), max_length=200, blank=True)
+    registered_address = models.CharField(_("Sede legale"), max_length=300, blank=True)
+    vat_number = models.CharField(_("Partita IVA"), max_length=30, blank=True)
+    rea_number = models.CharField(_("Numero REA"), max_length=60, blank=True)
+    share_capital = models.CharField(_("Capitale sociale"), max_length=60, blank=True)
+    pec = models.EmailField(_("PEC"), blank=True)
+    return_address = models.CharField(_("Indirizzo per i resi"), max_length=300, blank=True)
     updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
 
     class Meta:
@@ -242,3 +252,21 @@ class ShippingPage(models.Model):
 
     def __str__(self):
         return "Spedizioni e resi"
+
+
+class TermsPage(models.Model):
+    """Editable "Condizioni di vendita". Blank = storefront default."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    body = models.TextField(_("Testo"), max_length=30000, blank=True)
+    updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Condizioni di vendita")
+        verbose_name_plural = _("Condizioni di vendita")
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="sitecontent_terms_singleton"),
+        ]
+
+    def __str__(self):
+        return "Condizioni di vendita"

@@ -9,3 +9,7 @@ class EnquiryCreateRateThrottle(ClientIPRateThrottle):
             "scope": self.scope,
             "ident": self.get_ident(request),
         }
+
+
+class WithdrawalRateThrottle(EnquiryCreateRateThrottle):
+    scope = "withdrawal"

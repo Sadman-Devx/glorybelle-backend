@@ -61,11 +61,15 @@ class AdminEnquiryNoteSerializer(serializers.ModelSerializer):
 
 class AdminEnquiryDetailSerializer(AdminEnquiryListSerializer):
     message = serializers.CharField(read_only=True)
+    order_reference = serializers.CharField(read_only=True)
+    ack_sent_at = serializers.DateTimeField(read_only=True, allow_null=True)
     internal_notes = AdminEnquiryNoteSerializer(many=True, read_only=True)
 
     class Meta(AdminEnquiryListSerializer.Meta):
         fields = AdminEnquiryListSerializer.Meta.fields + (
             "message",
+            "order_reference",
+            "ack_sent_at",
             "internal_notes",
         )
 

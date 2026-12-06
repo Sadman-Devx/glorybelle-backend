@@ -15,8 +15,14 @@ class EnquiryAdmin(admin.ModelAdmin):
     list_display = ("name", "email", "topic", "status", "assigned_to", "created_at")
     list_filter = ("topic", "status", "atelier_type", "created_at")
     search_fields = ("name", "email", "message")
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = ("ack_sent_at", "created_at", "updated_at")
     inlines = (EnquiryNoteInline,)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        if obj and obj.topic == "recesso":  # the customer's declaration is evidence
+            return (*fields, "name", "email", "topic", "order_reference", "message")
+        return fields
 
     def has_delete_permission(self, request, obj=None):
         return False

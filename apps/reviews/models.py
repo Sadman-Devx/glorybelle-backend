@@ -13,10 +13,18 @@ class Review(models.Model):
     """
     Customer review for a product.
 
-    Per PRD §3.4: reviews are moderated — is_approved must be set to True
-    by an admin before the review is visible in the public API.
+    Only customers whose order was shipped can write one, and it is published
+    immediately. ``is_approved`` means "visible": staff may hide a review, but
+    only for one of HIDE_REASONS — never because of its rating.
     One review per user per product (unique_together).
     """
+
+    HIDE_REASONS = [
+        ("spam", _("Spam o pubblicità")),
+        ("offensive", _("Linguaggio offensivo o illecito")),
+        ("personal_data", _("Contiene dati personali")),
+        ("off_topic", _("Non riguarda il prodotto o l'acquisto")),
+    ]
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -43,10 +51,14 @@ class Review(models.Model):
         _("Testo"),
     )
     is_approved = models.BooleanField(
-        _("Approvata"),
+        _("Visibile"),
         default=False,
         db_index=True,
-        help_text=_("Le recensioni devono essere approvate prima di essere pubblicate."),
+        help_text=_("Se disattivata, la recensione non è mostrata sul sito."),
+    )
+    verified_purchase = models.BooleanField(_("Acquisto verificato"), default=False)
+    hidden_reason = models.CharField(
+        _("Motivo per cui è nascosta"), max_length=20, choices=HIDE_REASONS, blank=True
     )
     created_at = models.DateTimeField(_("Creata il"), auto_now_add=True)
     updated_at = models.DateTimeField(_("Aggiornata il"), auto_now=True)

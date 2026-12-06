@@ -16,6 +16,7 @@ from apps.site_content.models import (
     InstagramGridImage,
     ShippingPage,
     SiteSettings,
+    TermsPage,
     Testimonial,
 )
 
@@ -36,6 +37,7 @@ from .content_serializers import (
     PublicTestimonialSerializer,
     ShippingPageSerializer,
     SiteSettingsSerializer,
+    TermsPageSerializer,
 )
 from .media_storage import public_media_url
 from .pagination import AdminPagination
@@ -261,6 +263,12 @@ class AdminShippingView(_AdminSingletonView):
     serializer_class = ShippingPageSerializer
 
 
+@extend_schema(request=TermsPageSerializer, responses=TermsPageSerializer)
+class AdminTermsView(_AdminSingletonView):
+    model = TermsPage
+    serializer_class = TermsPageSerializer
+
+
 class _PublicSingletonView(APIView):
     permission_classes = [AllowAny]
     http_method_names = ["get", "head", "options"]
@@ -299,3 +307,9 @@ class PublicAtelierView(_PublicSingletonView):
 class PublicShippingView(_PublicSingletonView):
     model = ShippingPage
     serializer_class = ShippingPageSerializer
+
+
+@extend_schema(responses=TermsPageSerializer)
+class PublicTermsView(_PublicSingletonView):
+    model = TermsPage
+    serializer_class = TermsPageSerializer

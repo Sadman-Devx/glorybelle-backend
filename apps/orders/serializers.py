@@ -13,11 +13,14 @@ from .models import Order, OrderItem
 class OrderItemSerializer(serializers.ModelSerializer):
     """Read-only serializer for snapshotted order line items."""
 
+    product_slug = serializers.CharField(source="variant.product.slug", read_only=True)
+
     class Meta:
         model = OrderItem
         fields = [
             "id",
             "product_name",
+            "product_slug",
             "variant_metal",
             "variant_metal_display",
             "variant_size",

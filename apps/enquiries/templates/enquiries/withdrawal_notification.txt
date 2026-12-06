@@ -1,0 +1,12 @@
+{% autoescape off %}È arrivata una dichiarazione di recesso.
+
+Nome: {{ enquiry.name }}
+Email: {{ enquiry.email }}
+Numero ordine: {{ enquiry.order_reference }}
+Ricevuta il: {{ enquiry.created_at|date:"d/m/Y H:i:s" }}
+
+{{ enquiry.message }}
+
+Controlla l'ordine e gestisci reso e rimborso (nessun rimborso parte in automatico).
+La trovi nell'area admin, sezione "Richieste".
+{% endautoescape %}

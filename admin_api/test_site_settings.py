@@ -12,7 +12,15 @@ SETTINGS = {
     "contact_email": "ciao@example.test",
     "contact_phone": "+39 06 000 000",
     "contact_hours": "Lun - Ven",
+    "whatsapp_number": "+39 333 123 4567",
     "announcements": ["Uno", "Due"],
+    "legal_name": "Esempio S.r.l.",
+    "registered_address": "Via di Prova 1, Roma",
+    "vat_number": "IT00000000000",
+    "rea_number": "RM-000000",
+    "share_capital": "",
+    "pec": "esempio@pec.example.test",
+    "return_address": "",
 }
 
 
@@ -49,6 +57,8 @@ def test_only_managers_can_save_settings():
     [
         {"contact_email": "no"},
         {"contact_phone": "javascript:x"},
+        {"whatsapp_number": "333 1234567"},
+        {"whatsapp_number": "+39 abc"},
         {"announcements": ["x"] * 6},
         {"announcements": ["x" * 121]},
     ],

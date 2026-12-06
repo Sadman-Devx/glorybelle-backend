@@ -9,6 +9,7 @@ class Enquiry(models.Model):
         ("ordine", _("Informazioni su un ordine")),
         ("atelier", _("Atelier")),
         ("altro", _("Altro")),
+        ("recesso", _("Recesso dal contratto")),
     ]
     ATELIER_TYPE_CHOICES = [
         ("anelli", _("Anelli")),
@@ -32,6 +33,9 @@ class Enquiry(models.Model):
         choices=ATELIER_TYPE_CHOICES,
         blank=True,
     )
+    # Withdrawal declarations only.
+    order_reference = models.CharField(_("Numero ordine"), max_length=60, blank=True)
+    ack_sent_at = models.DateTimeField(_("Ricevuta inviata il"), null=True, blank=True)
     status = models.CharField(
         _("Stato"),
         max_length=20,

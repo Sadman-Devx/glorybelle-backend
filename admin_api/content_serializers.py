@@ -156,9 +156,29 @@ class SiteSettingsSerializer(serializers.Serializer):
         error_messages={"invalid": "Usa solo cifre, spazi e i simboli + ( ) . -"},
     )
     contact_hours = serializers.CharField(max_length=120, allow_blank=True)
+    whatsapp_number = serializers.RegexField(
+        r"^$|^\+(?:[ .()\-]*[0-9]){8,15}[ )]*$",
+        max_length=30,
+        required=False,
+        allow_blank=True,
+        error_messages={"invalid": "Scrivi il numero con il prefisso internazionale, es. +39 333 1234567."},
+    )
     announcements = serializers.ListField(
         child=serializers.CharField(max_length=120), max_length=5
     )
+    legal_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    registered_address = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    vat_number = serializers.RegexField(
+        r"^[A-Za-z0-9 ]*$",
+        max_length=30,
+        required=False,
+        allow_blank=True,
+        error_messages={"invalid": "Usa solo lettere, cifre e spazi."},
+    )
+    rea_number = serializers.CharField(max_length=60, required=False, allow_blank=True)
+    share_capital = serializers.CharField(max_length=60, required=False, allow_blank=True)
+    pec = serializers.EmailField(required=False, allow_blank=True)
+    return_address = serializers.CharField(max_length=300, required=False, allow_blank=True)
 
 
 class AboutValueSerializer(serializers.Serializer):
@@ -258,3 +278,8 @@ class ShippingPageSerializer(serializers.Serializer):
     )
     custom_text = serializers.CharField(max_length=2000, allow_blank=True)
     warranty_text = serializers.CharField(max_length=2000, allow_blank=True)
+
+
+class TermsPageSerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=30000, allow_blank=True)
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)

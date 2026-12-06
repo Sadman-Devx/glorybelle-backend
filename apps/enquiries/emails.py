@@ -25,3 +25,29 @@ def send_shop_notification(enquiry):
     )
     message.attach_alternative(html_body, "text/html")
     message.send(fail_silently=False)
+
+
+def _send_withdrawal_mail(enquiry, template, to, reply_to):
+    context = {"enquiry": enquiry}
+    subject = render_to_string(f"enquiries/{template}_subject.txt", context).strip()
+    message = EmailMultiAlternatives(
+        subject=subject,
+        body=render_to_string(f"enquiries/{template}.txt", context),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[to],
+        reply_to=[reply_to],
+    )
+    message.send(fail_silently=False)
+
+
+def send_withdrawal_receipt(enquiry):
+    """Acknowledgement to the customer: content of the declaration, date and time."""
+    _send_withdrawal_mail(
+        enquiry, "withdrawal_receipt", enquiry.email, settings.ENQUIRY_NOTIFICATION_EMAIL
+    )
+
+
+def send_withdrawal_notification(enquiry):
+    _send_withdrawal_mail(
+        enquiry, "withdrawal_notification", settings.ENQUIRY_NOTIFICATION_EMAIL, enquiry.email
+    )

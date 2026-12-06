@@ -48,7 +48,7 @@ class AdminEnquiryListView(generics.ListAPIView):
         filters.OrderingFilter,
     ]
     filterset_class = AdminEnquiryFilter
-    search_fields = ["name", "email", "message"]
+    search_fields = ["name", "email", "message", "order_reference"]
     ordering_fields = ["created_at", "updated_at", "name", "status", "topic"]
     ordering = ["-created_at", "-pk"]
 

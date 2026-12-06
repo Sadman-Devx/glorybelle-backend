@@ -43,6 +43,7 @@ from .content_views import (
     AdminAtelierView,
     AdminHomeCraftView,
     AdminShippingView,
+    AdminTermsView,
     AdminSiteSettingsView,
     AdminHeroDetailView,
     AdminHeroListCreateView,
@@ -50,6 +51,7 @@ from .content_views import (
     AdminTestimonialDetailView,
     AdminTestimonialListCreateView,
 )
+from .review_views import AdminReviewDetailView, AdminReviewListView
 from .staff_views import (
     AdminStaffDeactivateView,
     AdminStaffListCreateView,
@@ -98,11 +100,18 @@ urlpatterns = [
         AdminTestimonialDetailView.as_view(),
         name="content-testimonial-detail",
     ),
+    path("content/reviews/", AdminReviewListView.as_view(), name="content-reviews"),
+    path(
+        "content/reviews/<int:pk>/",
+        AdminReviewDetailView.as_view(),
+        name="content-review-detail",
+    ),
     path("content/settings/", AdminSiteSettingsView.as_view(), name="content-settings"),
     path("content/about/", AdminAboutView.as_view(), name="content-about"),
     path("content/home-craft/", AdminHomeCraftView.as_view(), name="content-home-craft"),
     path("content/atelier/", AdminAtelierView.as_view(), name="content-atelier"),
     path("content/shipping/", AdminShippingView.as_view(), name="content-shipping"),
+    path("content/terms/", AdminTermsView.as_view(), name="content-terms"),
     path("staff/", AdminStaffListCreateView.as_view(), name="staff"),
     path(
         "staff/role-audit/",

@@ -1,0 +1,18 @@
+{% autoescape off %}Abbiamo ricevuto la tua dichiarazione di recesso.
+
+Riferimento: {{ enquiry.pk }}
+Inviata il: {{ enquiry.created_at|date:"d/m/Y" }} alle {{ enquiry.created_at|time:"H:i:s" }} (ora italiana)
+
+Contenuto della dichiarazione:
+Nome: {{ enquiry.name }}
+Email: {{ enquiry.email }}
+Numero ordine: {{ enquiry.order_reference }}
+
+{{ enquiry.message }}
+
+Conserva questa email. Ti contatteremo per il reso e il rimborso.
+
+Se non hai inviato tu questa dichiarazione, rispondi a questa email.
+
+GLORYBELLE
+{% endautoescape %}

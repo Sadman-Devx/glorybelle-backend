@@ -174,7 +174,7 @@ class OrderHistoryView(generics.ListAPIView):
         return (
             Order.objects.filter(user=self.request.user)
             .annotate(item_count_annotated=Count("items"))
-            .prefetch_related("items")
+            .prefetch_related("items__variant__product")
             .order_by("-created_at")
         )
 
@@ -192,7 +192,7 @@ class OrderDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return Order.objects.filter(user=self.request.user).prefetch_related(
-            "items"
+            "items__variant__product"
         )
 
 
@@ -220,7 +220,7 @@ class OrderGuestLookupView(APIView):
                 order_number=serializer.validated_data["order_number"].strip(),
                 email__iexact=serializer.validated_data["email"].strip(),
             )
-            .prefetch_related("items")
+            .prefetch_related("items__variant__product")
             .first()
         )
         if order is None:

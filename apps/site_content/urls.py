@@ -8,6 +8,7 @@ from admin_api.content_views import (
     PublicHeroListView,
     PublicInstagramGridView,
     PublicSiteSettingsView,
+    PublicTermsView,
     PublicTestimonialListView,
 )
 
@@ -19,6 +20,7 @@ urlpatterns = [
     path("home-craft/", PublicHomeCraftView.as_view(), name="public-home-craft"),
     path("atelier/", PublicAtelierView.as_view(), name="public-atelier"),
     path("shipping/", PublicShippingView.as_view(), name="public-shipping"),
+    path("terms/", PublicTermsView.as_view(), name="public-terms"),
     path("hero/", PublicHeroListView.as_view(), name="public-hero"),
     path("instagram/", PublicInstagramGridView.as_view(), name="public-instagram"),
     path(
