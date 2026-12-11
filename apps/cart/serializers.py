@@ -3,6 +3,7 @@ GLORYBELLE — Cart Serializers.
 """
 from decimal import Decimal
 
+from django.db.models import prefetch_related_objects
 from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_field
 
@@ -82,6 +83,15 @@ class CartSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def to_representation(self, obj):
+        # One round of queries for every line (variant, product, images) instead of
+        # several per line: the cart is returned after every add/update/remove.
+        obj._prefetched_objects_cache = {}
+        prefetch_related_objects(
+            [obj], "items__variant__product__images__media_asset"
+        )
+        return super().to_representation(obj)
+
     def _welcome_discount(self, obj):
         """The discount this cart would get at checkout (same function the order uses)."""
         request = self.context.get("request")
@@ -93,7 +103,7 @@ class CartSerializer(serializers.ModelSerializer):
 
             lines = [
                 (item.variant.product.name, item.variant.price, item.quantity)
-                for item in obj.items.select_related("variant__product")
+                for item in obj.items.all()
             ]
             result = compute_first_purchase_discount(lines, user)
             obj._welcome_discount_cache = result if result.applies else None
